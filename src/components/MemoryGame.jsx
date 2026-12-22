@@ -18,6 +18,8 @@ export default function MemoryGame({ t, lang = 'vi', onBack }) {
   const [flipped, setFlipped] = useState([]); // tối đa 2 thẻ đang xét
   const [found, setFound] = useState([]); // các mã đã ghép, mới nhất ở cuối
   const [turns, setTurns] = useState(0);
+  const [hint, setHint] = useState(null); // { n, shown } của cặp sai gần nhất
+  const code = hint && !found.includes(hint.n) ? PLASTIC_CODES[hint.n - 1] : null;
   const won = found.length === deck.length / 2;
   const last = found.length ? PLASTIC_CODES[found[found.length - 1] - 1] : null;
 
@@ -39,6 +41,7 @@ export default function MemoryGame({ t, lang = 'vi', onBack }) {
       setFlipped([]);
     } else {
       soundManager.playWrong();
+      setHint({ n: first.n, shown: false });
       setFlipped([first, card]);
     }
   };
@@ -48,6 +51,7 @@ export default function MemoryGame({ t, lang = 'vi', onBack }) {
     setFlipped([]);
     setFound([]);
     setTurns(0);
+    setHint(null);
   };
 
   const face = (card) => {
@@ -60,20 +64,42 @@ export default function MemoryGame({ t, lang = 'vi', onBack }) {
         </>
       );
     }
-    const code = PLASTIC_CODES[card.n - 1];
+    const { n, color, code: name } = PLASTIC_CODES[card.n - 1];
     return (
       <>
-        <Triangle n={code.n} color={code.color} />
-        <span>{L('Số', 'No.')} {code.n} · {code.code}</span>
+        <Triangle n={n} color={color} />
+        <span>{L('Số', 'No.')} {n} · {name}</span>
       </>
     );
   };
 
   return (
     <>
-      <p className="mb-2 text-sm font-bold text-slate-600 dark:text-slate-300">
-        {L('Ghép số nhựa với đồ vật cùng loại.', 'Match each number with its object.')} {L('Lượt', 'Turns')}: {turns}
-      </p>
+      {/* mở sẵn trước lượt đầu, tự gập khi bắt đầu lật; bấm để xem lại */}
+      <details open={turns === 0 && !flipped.length} className="mb-2 rounded-2xl border-2 border-slate-200 px-3 text-left text-sm font-bold dark:border-slate-600">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-center font-black">❓ {L('Cách chơi', 'How to play')}</summary>
+        <ol className="list-decimal space-y-1 pb-2 pl-5 text-slate-600 dark:text-slate-300">
+          <li>{L('Chạm một thẻ để lật, rồi lật thêm một thẻ nữa.', 'Tap a card to flip it, then flip one more.')}</li>
+          <li>{L('Ghép thẻ số nhựa với đồ vật làm từ loại đó.', 'Match the plastic number with an object made of it.')}</li>
+          <li>{L('Đúng thì thẻ giữ ngửa, sai thì úp lại. Cố dùng ít lượt nhất!', 'Matches stay open, misses flip back. Use as few turns as you can!')}</li>
+          <li>{L('Lật sai? Bấm 💡 Gợi ý.', 'Missed? Tap 💡 Hint.')}</li>
+        </ol>
+      </details>
+      <div className="mb-2 flex min-h-11 items-center justify-center gap-3 text-sm font-bold text-slate-600 dark:text-slate-300">
+        <span>{L('Lượt', 'Turns')}: {turns}</span>
+        {code && !hint.shown && (
+          <button type="button" onClick={() => setHint({ ...hint, shown: true })} className="min-h-11 rounded-full border-2 border-amber-400 bg-amber-100 px-4 font-black text-amber-900 active:scale-95 dark:bg-amber-950 dark:text-amber-200">
+            💡 {L('Gợi ý', 'Hint')}
+          </button>
+        )}
+      </div>
+      <div role="status">
+        {code && hint.shown && (
+          <p className="mb-2 rounded-2xl bg-amber-100 p-2 text-sm font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            💡 {L('Số', 'No.')} {code.n} · {code.code} {L('thường là', 'is usually')}: {(code[lang] || code.vi)[0]}
+          </p>
+        )}
+      </div>
       <div className="grid grid-cols-3 gap-2">
         {deck.map((card, i) => {
           const matched = found.includes(card.n);
