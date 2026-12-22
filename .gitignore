@@ -1,0 +1,8 @@
+.vercel
+
+dist-game
+_backup_truoc_sua
+node_modules
+dist
+.checks
+.impeccable
