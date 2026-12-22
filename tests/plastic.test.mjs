@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { PLASTIC_CODES, PLASTIC_INFO } from '../src/data/plasticInfo.js';
+import { newDeck, PLASTIC_CODES, PLASTIC_INFO, PLASTIC_PAIRS } from '../src/data/plasticInfo.js';
 import { WASTE_ITEMS } from '../src/data/wasteItems.js';
 
 const ids = new Set(WASTE_ITEMS.map((i) => i.id));
@@ -13,3 +13,13 @@ for (const item of WASTE_ITEMS) {
   if (n) assert.equal(item.category, PLASTIC_CODES[n - 1].bin, item.id);
 }
 console.log('plastic codes ok');
+
+// bộ bài lật thẻ: 6 cặp, mỗi mã đúng một thẻ số và một thẻ đồ vật
+const deck = newDeck();
+assert.equal(deck.length, 12);
+assert.equal(new Set(deck.map((c) => c.id)).size, 12);
+for (const n of new Set(deck.map((c) => c.n))) {
+  assert.deepEqual(deck.filter((c) => c.n === n).map((c) => c.side).sort(), ['code', 'item']);
+  assert.ok(PLASTIC_PAIRS[n], `thiếu đồ vật cho mã ${n}`);
+}
+console.log('memory deck ok');

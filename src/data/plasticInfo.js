@@ -28,3 +28,31 @@ export const PLASTIC_CODES = [
   { n: 6, code: 'PS', color: '#fb923c', bin: 'inorganic', vi: ['Hộp xốp, đĩa dùng một lần', 'Khó tái chế. Đừng đựng đồ nóng, đừng đốt.'], en: ['Foam boxes, disposable plates', 'Hard to recycle. No hot food, never burn.'] },
   { n: 7, code: 'OTHER', color: '#c084fc', bin: 'inorganic', vi: ['Nhựa khác: PLA, PU, bình nhựa PC', 'Nhiều loại trộn chung nên khó tái chế. Nhựa "phân huỷ sinh học" PLA cần nhà máy ủ, vứt ngoài trời không tự tan.'], en: ['Everything else: PLA, PU, PC bottles', 'Mixed group, hard to recycle. "Biodegradable" PLA needs an industrial composter.'] },
 ];
+
+// Trò lật thẻ: mỗi mã một món ngắn gọn để vừa thẻ nhỏ.
+export const PLASTIC_PAIRS = {
+  1: ['🍾', 'Chai nước suối', 'Water bottle'],
+  2: ['🧴', 'Can nước giặt', 'Detergent jug'],
+  3: ['💳', 'Thẻ ngân hàng', 'Bank card'],
+  4: ['🛍️', 'Túi nilon', 'Plastic bag'],
+  5: ['🧋', 'Ly trà sữa', 'Milk tea cup'],
+  6: ['🍱', 'Hộp xốp', 'Foam box'],
+  7: ['🌱', 'Ly nhựa PLA', 'PLA cup'],
+};
+
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+/** Bộ bài: `pairs` mã ngẫu nhiên, mỗi mã một thẻ số và một thẻ đồ vật. */
+export const newDeck = (pairs = 6) =>
+  shuffle(
+    shuffle(PLASTIC_CODES.map((c) => c.n))
+      .slice(0, pairs)
+      .flatMap((n) => [{ id: `${n}-code`, n, side: 'code' }, { id: `${n}-item`, n, side: 'item' }]),
+  );

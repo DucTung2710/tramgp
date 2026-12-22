@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from './Modal';
+import MemoryGame, { Triangle } from './MemoryGame';
 import { PLASTIC_CODES, PLASTIC_INFO } from '../data/plasticInfo';
 import { WASTE_ITEMS } from '../data/wasteItems';
 import { soundManager } from '../utils/sound';
@@ -7,15 +8,6 @@ import { soundManager } from '../utils/sound';
 const ROUNDS = 5;
 const QUIZ_POOL = WASTE_ITEMS.map((item) => ({ item, n: Number(PLASTIC_INFO[item.id]?.[0]?.match(/#(\d)/)?.[1]) })).filter((q) => q.n && !/PVC|PLA/.test(q.item.name)); // tên đã chứa đáp án thì không đố
 const newQuiz = () => [...QUIZ_POOL].sort(() => Math.random() - 0.5).slice(0, ROUNDS);
-
-function Triangle({ n, color }) {
-  return (
-    <svg viewBox="0 0 48 44" className="h-11 w-12" aria-hidden="true">
-      <path d="M24 4 45 40H3Z" fill={color} stroke="#1e293b" strokeWidth="3" strokeLinejoin="round" />
-      <text x="24" y="34" textAnchor="middle" fontSize="19" fontWeight="900" fill="#0f172a">{n}</text>
-    </svg>
-  );
-}
 
 function CodeCard({ data, t, lang }) {
   const [examples, tip] = data[lang] || data.vi;
@@ -39,6 +31,7 @@ export default function PlasticModal({ onClose, t, lang = 'vi' }) {
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
+  const [memory, setMemory] = useState(false);
   const question = quiz?.[index];
 
   const start = () => {
@@ -84,7 +77,9 @@ export default function PlasticModal({ onClose, t, lang = 'vi' }) {
           </button>
         </div>
 
-        {!quiz && (
+        {memory && <MemoryGame t={t} lang={lang} onBack={() => setMemory(false)} />}
+
+        {!quiz && !memory && (
           <>
             <p className="mb-3 text-sm font-bold text-slate-600 dark:text-slate-300">
               {L('Lật đáy chai, tìm số trong tam giác rồi bấm số đó.', 'Flip the bottle, find the number in the triangle, tap it.')}
@@ -93,6 +88,9 @@ export default function PlasticModal({ onClose, t, lang = 'vi' }) {
             {open && <div className="mt-3" role="status"><CodeCard data={PLASTIC_CODES[open - 1]} t={t} lang={lang} /></div>}
             <button type="button" onClick={start} className={primary}>
               🎯 {L(`Đố nhanh ${ROUNDS} câu`, `${ROUNDS}-question quiz`)}
+            </button>
+            <button type="button" onClick={() => setMemory(true)} className="mt-2 min-h-12 w-full rounded-full border-2 border-emerald-600 font-black text-emerald-700 active:scale-95 dark:text-emerald-300">
+              🃏 {L('Lật thẻ ghép cặp', 'Flip and match')}
             </button>
           </>
         )}
