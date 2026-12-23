@@ -47,7 +47,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 // argv[2] = latin1 mô phỏng việc dán sai mã hoá (PowerShell 5.1 đọc file UTF-8 như ANSI)
-vm.runInContext(fs.readFileSync(new URL('../apps-script/Code.gs', import.meta.url)).toString(process.argv[2] === 'latin1' ? 'latin1' : 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(new URL('../apps-script/Code.example.gs', import.meta.url)).toString(process.argv[2] === 'latin1' ? 'latin1' : 'utf8'), ctx);
 const post = (o) => ctx.doPost({ postData: { contents: JSON.stringify(o) } });
 const [main] = sheets;
 const log = () => ss.getSheetByName('Lượt chơi');
@@ -97,4 +97,10 @@ assert.equal(JSON.stringify([main.cells, log().cells, prog().cells, store]), bef
 // bản game cũ (không có mode/level) vẫn nhận được
 assert.equal(post({ id: 'FHL00003', correct: 1, total: 2 }), 'ok');
 assert.deepEqual(log().cells.at(-1).slice(2, 4), ['khac', '']);
+// Code.gs (có mã Sheet thật, không lên git) chỉ được khác bản mẫu ở đúng dòng mã
+const real = new URL('../apps-script/Code.gs', import.meta.url);
+if (fs.existsSync(real)) {
+  const body = (url) => fs.readFileSync(url, 'utf8').replace(/\r/g, '').replace(/^const SPREADSHEET_ID = .*$/m, '');
+  assert.equal(body(real), body(new URL('../apps-script/Code.example.gs', import.meta.url)), 'Code.gs lệch với Code.example.gs');
+}
 console.log('apps script v2 ok (' + (process.argv[2] || 'utf8') + ')');

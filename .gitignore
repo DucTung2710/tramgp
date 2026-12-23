@@ -6,3 +6,5 @@ node_modules
 dist
 .checks
 .impeccable
+# có mã Google Sheet thật; bản công khai là Code.example.gs
+apps-script/Code.gs
