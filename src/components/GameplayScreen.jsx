@@ -49,6 +49,7 @@ export default function GameplayScreen({
   wrongToast,
   feedback,
   onSelectBin,
+  onBack,
   autoAnswer = false,
   lang = 'vi',
   onToggleLang,
@@ -98,6 +99,10 @@ export default function GameplayScreen({
       <header className="mx-auto w-full max-w-3xl px-2.5 pb-2 pt-2 sm:px-4 sm:pt-2.5">
         <div className="mb-1.5 flex items-center justify-between">
           <div className="flex items-center gap-1.5 text-xs font-black tracking-wide text-emerald-600 dark:text-emerald-400">
+            {/* bỏ ngang ván: không tính điểm, không gửi lên Sheet */}
+            <button type="button" onClick={onBack} className="min-h-11 rounded-full border-2 border-emerald-200 bg-white px-4 text-sm font-black text-emerald-800 active:scale-95 dark:border-slate-600 dark:bg-slate-800 dark:text-emerald-300">
+              ← {lang === 'en' ? 'Back' : 'Trở về'}
+            </button>
             <span className="hidden sm:inline-block font-extrabold text-slate-500 dark:text-slate-400">
               {t?.appSubtitle || 'PHÂN LOẠI TỐC ĐỘ'}
             </span>

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WASTE_ITEMS } from '../data/wasteItems';
 import { soundManager } from '../utils/sound';
 import { TrashBinSvg } from './SvgAssets';
+import Walker from './Walker';
 import { reportStats } from '../utils/report';
 import { DEMO_ID } from '../config';
 
@@ -54,7 +55,7 @@ function Park() {
 }
 
 function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
-  const items = useMemo(scatter, []);
+  const [items, setItems] = useState(scatter); // toạ độ đổi khi người chơi đặt món xuống chỗ khác
   const [left, setLeft] = useState(() => items.map((i) => i.id));
   const [wrong, setWrong] = useState(0);
   const [msg, setMsg] = useState(null); // { ok, text }
@@ -69,8 +70,11 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
   const demo = studentId === DEMO_ID;
   const [auto, setAuto] = useState(false);
   const dragItem = drag && items.find((i) => i.id === drag.id);
-  // chạm (hoặc Enter) để chọn món, rồi chạm thùng: cách chơi không cần kéo
+  // chạm (hoặc Enter) món rác: người que chạy tới bê lên; chạm thùng: chạy lại gần rồi ném
   const [selected, setSelected] = useState(null);
+  const parkRef = useRef(null);
+  const walker = useRef(null);
+  const busy = useRef(false); // đang đi hoặc đang ném thì bỏ qua lần chạm mới
   const selectedItem = items.find((i) => i.id === selected && left.includes(i.id));
   const held = dragItem || selectedItem;
 
@@ -124,6 +128,53 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
     }
   };
 
+  // đặt món đang bê xuống đúng chỗ người que đang đứng
+  const putDown = async () => {
+    const id = selectedItem.id;
+    const park = parkRef.current;
+    const at = await walker.current.putDown();
+    const percent = (v, size) => Math.round(Math.max(6, Math.min(94, (v / size) * 100)));
+    const x = percent(at.x, park.clientWidth);
+    const y = percent(at.y, park.clientHeight);
+    setItems((list) => list.map((i) => (i.id === id ? { ...i, x, y } : i)));
+    setSelected(null);
+  };
+
+  const drop = async () => {
+    if (busy.current || !selectedItem) return;
+    busy.current = true;
+    soundManager.playCountdownTick();
+    await putDown();
+    busy.current = false;
+  };
+
+  const pick = async (item) => {
+    if (busy.current) return;
+    busy.current = true;
+    setMsg(null);
+    if (selectedItem) await putDown(); // đang bê món khác thì đặt xuống trước
+    const park = parkRef.current;
+    await walker.current.pickUp((item.x / 100) * park.clientWidth, (item.y / 100) * park.clientHeight);
+    soundManager.playCountdownTick();
+    setSelected(item.id);
+    busy.current = false;
+  };
+
+  const throwInto = async (id) => {
+    if (busy.current || !selectedItem) return;
+    busy.current = true;
+    const bin = binRefs.current[id];
+    const park = parkRef.current;
+    const x = bin.getBoundingClientRect().left + bin.offsetWidth / 2 - park.getBoundingClientRect().left;
+    await walker.current.walkTo(x, park.clientHeight);
+    setHoverBin(id); // mở nắp trước khi ném, đóng sau khi rác đã vào
+    await walker.current.toss(selectedItem.emoji, bin);
+    setTimeout(() => setHoverBin(null), 250);
+    sortInto(selectedItem, id); // sai thì món hiện lại chỗ cũ
+    setSelected(null);
+    busy.current = false;
+  };
+
   const endDrag = () => {
     startPoint.current = null;
     setDrag(null);
@@ -132,6 +183,7 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
 
   const dragHandlers = (item) => ({
     onPointerDown: (e) => {
+      if (busy.current || e.button !== 0) return; // chuột phải dành cho nhả món
       e.currentTarget.setPointerCapture(e.pointerId);
       startPoint.current = { x: e.clientX, y: e.clientY };
       soundManager.playCountdownTick();
@@ -148,7 +200,7 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
       const bin = binAt(e.clientX, e.clientY);
       const tapped = Math.hypot(e.clientX - startPoint.current.x, e.clientY - startPoint.current.y) < 8;
       endDrag();
-      if (tapped) setSelected((id) => (id === item.id ? null : item.id));
+      if (tapped) pick(item);
       else {
         setSelected(null);
         if (bin) sortInto(item, bin); // thả ngoài thùng: món tự về chỗ cũ
@@ -156,7 +208,7 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
     },
     onPointerCancel: endDrag,
     // detail === 0: bấm bằng bàn phím (chuột/chạm đã xử lý ở onPointerUp)
-    onClick: (e) => e.detail === 0 && setSelected((id) => (id === item.id ? null : item.id)),
+    onClick: (e) => e.detail === 0 && pick(item),
   });
 
   return (
@@ -214,10 +266,16 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
         <>
           {/* Không overflow-hidden ở đây để món đang kéo bay ra được tới thùng; Park tự cắt phần trang trí */}
           <section
+            ref={parkRef}
+            onContextMenu={(e) => {
+              e.preventDefault(); // chuột phải (hoặc nhấn giữ) trong công viên: nhả món đang cầm
+              drop();
+            }}
             className="@container relative mx-auto mt-2 min-h-0 w-full max-w-3xl flex-1 rounded-3xl border-4 border-lime-300 dark:border-lime-900"
             aria-label={L('Bãi rác', 'Littered park')}
           >
             <Park />
+            <Walker ref={walker} parkRef={parkRef} emoji={selectedItem?.emoji} />
             {/* chỗ đã dọn nở hoa */}
             {items.filter((i) => !left.includes(i.id)).map((i) => (
               <span
@@ -242,7 +300,7 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
                     active
                       ? 'z-30 scale-125 cursor-grabbing bg-white/70 shadow-xl'
                       : 'z-10 cursor-grab transition-transform duration-200 hover:scale-110'
-                  } ${selected === i.id ? 'bg-white/80 ring-4 ring-amber-400' : ''}`}
+                  } ${selected === i.id ? 'invisible' : ''}`}
                   style={{
                     left: `${i.x}%`,
                     top: `${i.y}%`,
@@ -256,31 +314,38 @@ function PickupRound({ onExit, onRestart, studentId, t, lang = 'vi' }) {
             })}
           </section>
 
-          <p
-            role="status"
-            className={`mx-auto my-2 min-h-12 w-full max-w-3xl rounded-2xl px-3 py-2 text-center text-sm font-extrabold sm:text-base ${
-              held
-                ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
-                : msg?.ok === false
-                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-                  : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
-            }`}
-          >
-            {held
-              ? `${held.emoji} ${lang === 'en' ? held.nameEn : held.name}${selectedItem && !dragItem ? L(' → chạm thùng đúng', ' → tap the right bin') : ''}`
-              : msg?.text || L('Kéo rác vào thùng, hoặc chạm món rác rồi chạm thùng.', 'Drag litter into a bin, or tap it then tap the bin.')}
-          </p>
+          <div className="mx-auto my-2 flex w-full max-w-3xl gap-2">
+            <p
+              role="status"
+              className={`min-h-12 min-w-0 flex-1 rounded-2xl px-3 py-2 text-center text-sm font-extrabold sm:text-base ${
+                held
+                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                  : msg?.ok === false
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                    : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+              }`}
+            >
+              {held
+                ? `${held.emoji} ${lang === 'en' ? held.nameEn : held.name}${selectedItem && !dragItem ? L(' → chọn thùng đúng', ' → pick the right bin') : ''}`
+                : msg?.text || L('Bấm món rác để bạn nhỏ bê lên, rồi bấm thùng. Hoặc kéo thả.', 'Tap litter to pick it up, then tap a bin. Or drag it.')}
+            </p>
+            {selectedItem && !dragItem && (
+              <button
+                type="button"
+                onClick={drop}
+                className="min-h-12 shrink-0 rounded-2xl border-2 border-amber-400 bg-white px-4 text-sm font-extrabold text-amber-900 active:scale-95 sm:text-base dark:bg-slate-800 dark:text-amber-200"
+              >
+                ✋ {L('Nhả ra', 'Drop it')}
+              </button>
+            )}
+          </div>
 
           <nav className="mx-auto grid w-full max-w-3xl grid-cols-4 gap-1.5" aria-label={t?.binsAria}>
             {BIN_IDS.map((id) => (
               <button
                 type="button"
                 key={id}
-                onClick={() => {
-                  if (!selectedItem) return;
-                  sortInto(selectedItem, id);
-                  setSelected(null);
-                }}
+                onClick={() => throwInto(id)}
                 ref={(el) => {
                   binRefs.current[id] = el;
                 }}

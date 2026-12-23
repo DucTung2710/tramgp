@@ -182,7 +182,6 @@ export function useGameEngine() {
     setFeedback(null);
     setTimeLeft(0);
     setScreen('result');
-    try { localStorage.setItem('pickup_unlocked', '1'); } catch { /* chế độ riêng tư */ }
     soundManager.playFinish();
   }, [clearFeedbackTimers]);
 

@@ -1,32 +1,34 @@
-"""Sinh poster.html (A4 dọc, 794x1122 px CSS) từ SVG của game và mã QR vector."""
-import json, qrcode
+"""Áp phích A4 dọc (794x1122 px CSS) cho từng link: xuất PNG 300 dpi và PDF ra thư mục dự án.
+Chạy trong thư mục poster: python make_poster.py"""
+import json, os, pathlib, subprocess, tempfile, qrcode
 from qrcode.constants import ERROR_CORRECT_Q
 
-URL = "https://niyab.xyz/game/"
+SITES = ["tramgp", "niyabg"]  # tên miền <tên>.vercel.app
+EDGE = next(p for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe") if os.path.exists(p))
 svgs = json.load(open("svgs.json", encoding="utf8"))
-
-qr = qrcode.QRCode(error_correction=ERROR_CORRECT_Q, border=0)
-qr.add_data(URL)
-qr.make(fit=True)
-m = qr.get_matrix()
-n = len(m)
-# gộp các ô đen liền nhau trên mỗi hàng thành một hình chữ nhật cho nhẹ file
-rects = []
-for y, row in enumerate(m):
-    x = 0
-    while x < n:
-        if row[x]:
-            s = x
-            while x < n and row[x]:
-                x += 1
-            rects.append(f"M{s} {y}h{x - s}v1h-{x - s}z")
-        else:
-            x += 1
-qr_svg = f'<svg class="qr" viewBox="0 0 {n} {n}" shape-rendering="crispEdges" role="img" aria-label="Mã QR tới {URL}"><path fill="#0f172a" d="{"".join(rects)}"/></svg>'
 
 bins = "".join(f'<div class="binwrap">{b}</div>' for b in svgs["bins"])
 
-html = f'''<!doctype html>
+def page(URL):
+    qr = qrcode.QRCode(error_correction=ERROR_CORRECT_Q, border=0)
+    qr.add_data(URL)
+    qr.make(fit=True)
+    m = qr.get_matrix()
+    n = len(m)
+    # gộp các ô đen liền nhau trên mỗi hàng thành một hình chữ nhật cho nhẹ file
+    rects = []
+    for y, row in enumerate(m):
+        x = 0
+        while x < n:
+            if row[x]:
+                s = x
+                while x < n and row[x]:
+                    x += 1
+                rects.append(f"M{s} {y}h{x - s}v1h-{x - s}z")
+            else:
+                x += 1
+    qr_svg = f'<svg class="qr" viewBox="0 0 {n} {n}" shape-rendering="crispEdges" role="img" aria-label="Mã QR tới {URL}"><path fill="#0f172a" d="{"".join(rects)}"/></svg>'
+    return f'''<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>Áp phích Trạm Giải Pháp - A4</title>
 <style>
 @page {{ size: A4; margin: 0; }}
@@ -70,7 +72,7 @@ h1 span {{ display: block; color: #059669; }}
     <div class="bins" aria-hidden="true">{bins}</div>
     <div class="prompt"><b>QUÉT MÃ</b> ĐỂ CHƠI NGAY</div>
     <div class="card">{qr_svg}</div>
-    <div class="url">niyab.xyz/game</div>
+    <div class="url">{URL.removeprefix("https://")}</div>
     <div class="feats">
       <div class="feat"><i>👆</i>Kéo thả rác vào đúng thùng</div>
       <div class="feat"><i>🔥</i>Đúng 3 lần liên tiếp: nhân đôi điểm</div>
@@ -78,5 +80,13 @@ h1 span {{ display: block; color: #059669; }}
     </div>
   </div>
 </div></body></html>'''
-open("poster.html", "w", encoding="utf8").write(html)
-print("modules", n, "poster.html", len(html), "bytes")
+profile = tempfile.mkdtemp()  # hồ sơ tạm, không đụng tới trình duyệt đang mở
+for name in SITES:
+    html = pathlib.Path(f"poster-{name}.html").resolve()
+    html.write_text(page(f"https://{name}.vercel.app"), encoding="utf8")
+    base = [EDGE, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}"]
+    png = pathlib.Path("..", f"{name}-poster-A4.png").resolve()
+    pdf = png.with_suffix(".pdf")
+    subprocess.run(base + ["--force-device-scale-factor=3.125", "--window-size=794,1122", f"--screenshot={png}", html.as_uri()], check=True, capture_output=True)
+    subprocess.run(base + ["--no-pdf-header-footer", f"--print-to-pdf={pdf}", html.as_uri()], check=True, capture_output=True)
+    print(name, png.name, pdf.name)

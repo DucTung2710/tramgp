@@ -23,3 +23,11 @@ for (const n of new Set(deck.map((c) => c.n))) {
   assert.ok(PLASTIC_PAIRS[n], `thiếu đồ vật cho mã ${n}`);
 }
 console.log('memory deck ok');
+
+// danh sách rác: không trùng mã, không trùng tên, thùng hợp lệ
+for (const key of ['id', 'name', 'nameEn']) {
+  const values = WASTE_ITEMS.map((i) => i[key]);
+  assert.deepEqual(values.filter((v, n) => values.indexOf(v) !== n), [], `trùng ${key}`);
+}
+assert.ok(WASTE_ITEMS.every((i) => ['recycle', 'organic', 'inorganic', 'ewaste'].includes(i.category)));
+console.log('waste items ok', WASTE_ITEMS.length);

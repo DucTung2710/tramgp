@@ -168,21 +168,6 @@ body.dark {
   right: max(0.75rem, env(safe-area-inset-right));
 }
 
-@media (max-height: 700px) and (orientation: portrait) {
-  .start-screen {
-    gap: 1.5dvh;
-  }
-
-  .start-screen > ul {
-    gap: 0.4rem;
-  }
-
-  .start-screen > ul li {
-    padding-top: 0.4rem;
-    padding-bottom: 0.4rem;
-  }
-}
-
 @media (max-height: 450px) and (orientation: landscape) {
   .gameplay-screen > header {
     padding-top: 0.5rem;
@@ -586,113 +571,200 @@ body.dark {
   fill: #64748b;
 }
 
-/* ===== Thẻ nhập Mã học sinh (Uiverse, guilhermeyohan): .subscribe -> .mhs-card =====
-   Rộng 300 x cao 170 (gốc 240 x 140) để có chỗ cho dòng báo lỗi. */
+/* ===== Đăng nhập Mã học sinh: ô nhập có nắp (Uiverse, Alaner-xs), màu đổi theo web ===== */
 .mhs-card {
   position: relative;
-  height: 170px;
-  width: 300px;
-  padding: 20px;
-  background-color: #fff;
-  border-radius: 4px;
-  color: #333;
-  box-shadow: 0px 0px 60px 5px rgba(0, 0, 0, 0.4);
-}
-
-.mhs-card::after {
-  position: absolute;
-  content: '';
-  right: -10px;
-  bottom: 18px;
-  width: 0;
-  height: 0;
-  border-left: 0px solid transparent;
-  border-right: 10px solid transparent;
-  border-bottom: 10px solid #1a044e;
-}
-
-.mhs-card p {
+  display: flex;
+  width: 236px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background-color: #fffdf5;
+  color: #1e293b;
   text-align: center;
-  font-size: 20px;
+  box-shadow: 0 0 40px 4px rgb(0 0 0 / 0.25);
+}
+
+.mhs-title {
+  font-size: 17px;
+  font-weight: 900;
+  color: #047857;
+}
+
+/* cao cố định để nút bên dưới không nhúc nhích lúc nắp mở */
+.mhs-wrap {
+  display: flex;
+  height: 54px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.mhs-input {
+  box-sizing: content-box;
+  width: 168px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0 solid;
+  border-top-width: 0.2em; /* cái nắp; viền lấy màu chữ */
+  background-color: #ecfdf5;
+  color: #047857;
+  outline: 4px solid #047857;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 16px; /* dưới 16px thì iPhone tự phóng to khi gõ */
   font-weight: bold;
-  letter-spacing: 4px;
-  line-height: 28px;
+  text-align: center;
+  animation: mhs-reveal 0.9s ease both; /* hộp hiện lên thì ô hiện dần, nắp mở ra */
 }
 
-.mhs-card input {
-  position: absolute;
-  bottom: 46px;
-  border: none;
-  border-bottom: 1px solid #d4d4d4;
-  padding: 10px;
-  width: 82%;
-  background: transparent;
-  font-size: 15px;
-  transition: all 0.25s ease;
+@keyframes mhs-reveal {
+  from {
+    opacity: 0;
+    border-top-width: 1.5em;
+    background-color: #047857;
+  }
 }
 
-.mhs-card input:focus {
-  outline: none;
-  border-bottom: 1px solid #0d095e;
+.mhs-input:focus {
+  box-shadow: 0 0 0 8px rgb(16 185 129 / 0.25);
 }
 
-.mhs-card input[aria-invalid='true'] {
-  border-bottom-color: #e11d48;
+.mhs-input::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.mhs-input[aria-invalid='true'] {
+  outline-color: #e11d48;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mhs-input { animation: none; }
 }
 
 .mhs-note {
-  position: absolute;
-  left: 20px;
-  bottom: 22px;
   font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
 }
 
 .mhs-error {
   color: #e11d48;
-  font-weight: 600;
 }
 
 .mhs-logout {
-  color: #64748b;
+  min-height: 44px;
   text-decoration: underline;
-}
-
-.mhs-card .submit-btn {
-  position: absolute;
-  border-radius: 30px;
-  border-bottom-right-radius: 0;
-  border-top-right-radius: 0;
-  background-color: #0f0092;
-  color: #fff;
-  padding: 12px 25px;
-  display: inline-block;
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 5px;
-  right: -10px;
-  bottom: -20px;
   cursor: pointer;
-  transition: all 0.25s ease;
-  box-shadow: -5px 6px 20px 0px rgba(26, 26, 26, 0.4);
 }
 
-.mhs-card .submit-btn:hover,
-.mhs-card .submit-btn:focus-visible {
-  background-color: #07013d;
-  box-shadow: -5px 6px 20px 0px rgba(88, 88, 88, 0.569);
-  outline: none;
+.mhs-submit {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: #047857;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  cursor: pointer;
+}
+
+.mhs-submit:hover {
+  background-color: #065f46;
 }
 
 .mhs-close {
   position: absolute;
-  top: 2px;
-  right: 2px;
+  top: 0;
+  right: 0;
   width: 44px;
   height: 44px;
   color: #64748b;
-  font-size: 18px;
+  font-size: 16px;
   cursor: pointer;
 }
 
 .dark .mhs-card { background-color: #1e293b; color: #e2e8f0; }
-.dark .mhs-card input { border-bottom-color: #475569; color: #f1f5f9; }
+.dark .mhs-title { color: #6ee7b7; }
+.dark .mhs-note:not(.mhs-error) { color: #cbd5e1; }
+
+/* ===== Nút Bắt đầu (Uiverse, cssbuttons-io): trắng, rê vào thì xanh và nhấc lên ===== */
+.btn-start {
+  padding: 0.7em 1em;
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  font-weight: 900; /* cùng kiểu chữ với tiêu đề */
+  color: #1e293b;
+  background-color: #fff;
+  border: none;
+  border-radius: 45px;
+  box-shadow: 0px 8px 15px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease 0s;
+  cursor: pointer;
+}
+
+.btn-start:hover {
+  background-color: #23c483;
+  box-shadow: 0px 15px 20px rgba(46, 229, 157, 0.4);
+  color: #fff;
+  transform: translateY(-7px);
+}
+
+.btn-start:active {
+  transform: translateY(-1px);
+}
+
+/* ===== Trang chào: nắp thùng bay lên rồi tự đậu lại sau 1,5s ===== */
+.lid-fly .bin-lid {
+  transform-origin: 70px 55px !important;
+  animation: lid-fly 2.2s linear;
+}
+
+/* bay lên, rơi xuống đất (nảy một cái), nằm đó ~1,3s rồi nhảy về miệng thùng */
+@keyframes lid-fly {
+  0% { transform: translate(0, 0) rotate(0deg); animation-timing-function: ease-out; }
+  14% { transform: translate(24px, -55px) rotate(160deg); animation-timing-function: ease-in; }
+  30% { transform: translate(52px, 106px) rotate(372deg); animation-timing-function: ease-out; }
+  36% { transform: translate(56px, 90px) rotate(360deg); animation-timing-function: ease-in; }
+  42%, 82% { transform: translate(58px, 106px) rotate(370deg); animation-timing-function: ease-in-out; }
+  91% { transform: translate(26px, -30px) rotate(360deg); }
+  100% { transform: translate(0, 0) rotate(360deg); }
+}
+
+/* rác văng khỏi miệng thùng, rơi xuống đất, rồi chui lại vào */
+.bin-trash {
+  position: absolute;
+  left: calc(50% - 0.6rem);
+  top: 40%;
+  font-size: 1.2rem;
+  line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lid-fly .bin-trash {
+  animation: trash-fly 2.2s linear;
+}
+
+@keyframes trash-fly {
+  0% { opacity: 1; top: 40%; transform: translate(0, 0); animation-timing-function: ease-out; }
+  16% { opacity: 1; top: var(--up); transform: translate(calc(var(--dx) * 0.6), 0) rotate(120deg); animation-timing-function: ease-in; }
+  34%, 82% { opacity: 1; top: 82%; transform: translate(var(--dx), 0) rotate(200deg); animation-timing-function: ease-in-out; }
+  100% { opacity: 0; top: 40%; transform: translate(0, 0) rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lid-fly .bin-trash { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lid-fly .bin-lid { animation-name: lid-nudge; }
+}
+
+@keyframes lid-nudge {
+  50% { transform: translateY(-8px); }
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import HeaderControls from './components/HeaderControls';
 import StartScreen from './components/StartScreen';
+import MenuScreen from './components/MenuScreen';
 import GameplayScreen from './components/GameplayScreen';
 import ResultScreen from './components/ResultScreen';
 import PickupScreen from './components/PickupScreen';
@@ -56,6 +57,7 @@ export default function App() {
   }, [theme]);
 
   const [pickup, setPickup] = useState(false);
+  const [menu, setMenu] = useState(false); // false: trang đầu, true: menu 3 game
   const [studentId, setStudentId] = useState(() => {
     try { return localStorage.getItem('student_id'); } catch { return null; }
   });
@@ -102,6 +104,7 @@ export default function App() {
   // Tự về vì không ai chạm: người kế tiếp không được chơi bằng mã của người trước
   const leaveIdle = useCallback(() => {
     changeStudentId(null);
+    setMenu(false);
     goHome();
   }, [goHome]);
 
@@ -144,8 +147,9 @@ export default function App() {
         </div>
       )}
 
-      {screen === 'start' && !pickup && (
-        <StartScreen onStart={startGame} onPickup={() => setPickup(true)} t={t} lang={lang} />
+      {screen === 'start' && !pickup && !menu && <StartScreen onEnter={() => setMenu(true)} t={t} lang={lang} />}
+      {screen === 'start' && !pickup && menu && (
+        <MenuScreen onBack={() => setMenu(false)} onStart={startGame} onPickup={() => setPickup(true)} t={t} lang={lang} />
       )}
       {screen === 'start' && pickup && <PickupScreen onExit={() => setPickup(false)} t={t} lang={lang} studentId={studentId} />}
 
@@ -161,6 +165,7 @@ export default function App() {
           wrongToast={wrongToast}
           feedback={feedback}
           onSelectBin={handleSort}
+          onBack={goHome}
           autoAnswer={studentId === DEMO_ID}
           lang={lang}
           onToggleLang={handleToggleLang}

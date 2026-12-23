@@ -205,6 +205,7 @@ export function TrashBinSvg({
 
       {/* Nắp thùng tách riêng thành <g> để xoay mở mượt khi isHighlighted={true} */}
       <g
+        className="bin-lid"
         style={{
           transformOrigin: '24px 63px',
           transform: isHighlighted

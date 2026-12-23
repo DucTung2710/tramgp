@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build --configLoader runner",
     "preview": "vite preview",
-    "test": "node tests/apps-script.test.mjs && node tests/apps-script.test.mjs latin1 && node tests/report.test.mjs && node tests/plastic.test.mjs"
+    "test": "node tests/apps-script.test.mjs && node tests/apps-script.test.mjs latin1 && node tests/report.test.mjs && node tests/plastic.test.mjs && node tests/walk.test.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

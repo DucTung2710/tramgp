@@ -3,7 +3,7 @@ import Modal from './Modal';
 
 const ID_PATTERN = /^[A-Z0-9]{4,20}$/;
 
-/** Nút MHS (Uiverse, reglobby) mở thẻ nhập Mã học sinh (Uiverse, guilhermeyohan). Giao diện trong index.css. */
+/** Nút MHS (Uiverse, reglobby) mở ô nhập Mã học sinh có nắp (Uiverse, Alaner-xs). Giao diện trong index.css. */
 export default function LoginButton({ studentId, onChange, t }) {
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState('');
@@ -42,25 +42,25 @@ export default function LoginButton({ studentId, onChange, t }) {
       {open && (
         <Modal label={t?.loginTitle || 'Đăng nhập'} onClose={() => setOpen(false)} className="p-6">
           <form className="mhs-card" onSubmit={submit} noValidate>
-            <button type="button" className="mhs-close" aria-label={t?.close || 'Đóng'} onClick={(e) => e.currentTarget.closest('dialog').close()}>
-              ✕
-            </button>
-            <p>{t?.loginTitle || 'ĐĂNG NHẬP'}</p>
-            <input
-              ref={inputRef}
-              autoFocus
-              value={value}
-              maxLength={20}
-              autoComplete="off"
-              autoCapitalize="characters"
-              placeholder={t?.loginPlaceholder || 'Mã học sinh (VD: FHL12345)'}
-              aria-label={t?.loginPlaceholder || 'Mã học sinh'}
-              aria-invalid={error}
-              onChange={(e) => {
-                setValue(e.target.value);
-                setError(false);
-              }}
-            />
+            <p className="mhs-title">{t?.loginTitle || 'ĐĂNG NHẬP'}</p>
+            <p className="mhs-note">{t?.loginLabel || 'Mã học sinh'}</p>
+            <div className="mhs-wrap">
+              <input
+                ref={inputRef}
+                className="mhs-input"
+                value={value}
+                maxLength={20}
+                autoComplete="off"
+                autoCapitalize="characters"
+                placeholder={t?.loginPlaceholder || 'VD: FHL12345'}
+                aria-label={t?.loginLabel || 'Mã học sinh'}
+                aria-invalid={error}
+                onChange={(e) => {
+                  setValue(e.target.value);
+                  setError(false);
+                }}
+              />
+            </div>
             {error ? (
               <span className="mhs-note mhs-error" role="alert">
                 {t?.loginInvalid || 'Mã gồm 4-20 chữ hoặc số, không dấu cách.'}
@@ -79,8 +79,12 @@ export default function LoginButton({ studentId, onChange, t }) {
                 </button>
               )
             )}
-            <button type="submit" className="submit-btn">
+            <button type="submit" className="mhs-submit">
               {t?.loginSubmit || 'VÀO'}
+            </button>
+            {/* đặt sau cùng (vẫn nằm góc trên) để hộp mở ra là con trỏ vào ngay ô nhập */}
+            <button type="button" className="mhs-close" aria-label={t?.close || 'Đóng'} onClick={(e) => e.currentTarget.closest('dialog').close()}>
+              ✕
             </button>
           </form>
         </Modal>
